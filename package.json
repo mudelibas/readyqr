@@ -1,16 +1,17 @@
 {
-  "name": "qr-barcode-app",
+  "name": "readyqr",
   "version": "1.0.0",
-  "description": "QR code and barcode generator",
+  "description": "QR codes and barcodes, made on your computer",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder"
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --mac --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "author": "Gray Mars",
+  "license": "MIT",
   "dependencies": {
     "jsbarcode": "^3.12.3",
     "qrcode": "^1.5.4"
@@ -20,12 +21,53 @@
     "electron-builder": "^26.8.1"
   },
   "build": {
-    "appId": "com.gmstudio.readyqr",
+    "appId": "studio.graymars.readyqr",
     "productName": "ReadyQR",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "files": [
       "main.js",
       "preload.js",
-      "src/**/*"
-    ]
-  }
+      "src/**/*",
+      "LICENSE"
+    ],
+    "icon": "build/icon.png",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "${productName} ${version}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${productName}-Setup.${ext}"
+    }
+  },
+  "productName": "ReadyQR",
+  "homepage": "https://github.com/mudelibas/readyqr"
 }
