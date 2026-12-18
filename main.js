@@ -1,33 +1,50 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
+const QRCode = require('qrcode');
+
+const MAX_QR_TEXT = 2953; // byte-mode capacity of a version 40 QR at level L
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 900,
     height: 700,
     resizable: true,
+    title: 'ReadyQR',
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
     },
   });
 
-  win.loadFile(path.join(__dirname, 'index.html'));
-  win.setTitle('ReadyQR');
+  // Never navigate away from the app or open new windows inside it.
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
+
+ipcMain.handle('qr:svg', async (_event, text, opts) => {
+  if (typeof text !== 'string' || text.length === 0) throw new Error('Nothing to encode.');
+  if (Buffer.byteLength(text, 'utf8') > MAX_QR_TEXT) throw new Error('Content is too long for a QR code.');
+  const dark = opts && HEX_COLOR.test(opts.dark) ? opts.dark : '#000000';
+  const light = opts && HEX_COLOR.test(opts.light) ? opts.light : '#ffffff';
+  return QRCode.toString(text, { type: 'svg', width: 300, margin: 2, color: { dark, light } });
+});
 
 app.whenReady().then(() => {
   createWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-    }
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+  if (process.platform !== 'darwin') app.quit();
 });

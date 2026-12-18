@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyQR</title>
+  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-400.css">
+  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-500.css">
+  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-600.css">
+  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-ext-400.css">
+  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-ext-500.css">
+  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-ext-600.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="card">
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="logo">ReadyQR <span>/ Generator</span></div>
+
+    <!-- Mode tabs -->
+    <div>
+      <span class="label">Mode</span>
+      <div class="tabs">
+        <button class="tab active" data-mode="qr">QR Code</button>
+        <button class="tab" data-mode="barcode">Barcode</button>
+      </div>
+    </div>
+
+    <!-- QR Type -->
+    <div id="qrTypeWrap">
+      <span class="label">Type</span>
+      <div class="qr-types">
+        <button class="qr-type-btn active" data-qrtype="url">URL</button>
+        <button class="qr-type-btn" data-qrtype="text">Text</button>
+        <button class="qr-type-btn" data-qrtype="phone">Phone</button>
+        <button class="qr-type-btn" data-qrtype="email">Email</button>
+        <button class="qr-type-btn" data-qrtype="sms">SMS</button>
+        <button class="qr-type-btn" data-qrtype="vcard">vCard</button>
+
+      </div>
+    </div>
+
+    <!-- Barcode Format -->
+    <div id="bcFmtWrap" class="hidden">
+      <span class="label">Format</span>
+      <div class="bc-formats">
+        <button class="bc-fmt-btn active" data-fmt="CODE128">Code 128</button>
+        <button class="bc-fmt-btn" data-fmt="EAN13">EAN-13</button>
+        <button class="bc-fmt-btn" data-fmt="EAN8">EAN-8</button>
+        <button class="bc-fmt-btn" data-fmt="UPC">UPC-A</button>
+        <button class="bc-fmt-btn" data-fmt="CODE39">Code 39</button>
+        <button class="bc-fmt-btn" data-fmt="ITF14">ITF-14</button>
+
+      </div>
+    </div>
+
+    <!-- Dynamic form -->
+    <div>
+      <span class="label">Content</span>
+      <div class="form-fields" id="formFields"></div>
+    </div>
+
+    <!-- Colors -->
+    <div id="colorsWrap">
+      <span class="label">Colors</span>
+      <div class="colors-row">
+        <div class="color-field" id="fgField">
+          <div class="color-swatch" id="fgSwatch" style="background:#000000"></div>
+          <div class="color-meta">
+            <div class="color-name">Foreground</div>
+            <div class="color-val" id="fgVal">#000000</div>
+          </div>
+          <input type="color" id="fg" value="#000000">
+        </div>
+        <div class="color-field" id="bgField">
+          <div class="color-swatch" id="bgSwatch" style="background:#ffffff"></div>
+          <div class="color-meta">
+            <div class="color-name">Background</div>
+            <div class="color-val" id="bgVal">#ffffff</div>
+          </div>
+          <input type="color" id="bg" value="#ffffff">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-generate" id="generate">Generate</button>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="preview-box">
+      <div class="empty-state" id="emptyState">
+        <svg class="empty-icon" viewBox="0 0 40 40" fill="none">
+          <rect x="2" y="2" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="24" y="2" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="2" y="24" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="5" y="5" width="8" height="8" rx="1" fill="currentColor"/>
+          <rect x="27" y="5" width="8" height="8" rx="1" fill="currentColor"/>
+          <rect x="5" y="27" width="8" height="8" rx="1" fill="currentColor"/>
+          <rect x="24" y="24" width="4" height="4" rx="0.5" fill="currentColor"/>
+          <rect x="30" y="24" width="4" height="4" rx="0.5" fill="currentColor"/>
+          <rect x="24" y="30" width="4" height="4" rx="0.5" fill="currentColor"/>
+          <rect x="30" y="30" width="4" height="4" rx="0.5" fill="currentColor"/>
+        </svg>
+        <span class="empty-text">Output appears here</span>
+      </div>
+      <canvas id="output" class="hidden"></canvas>
+    </div>
+
+    <p id="error" class="error-msg hidden"></p>
+
+    <div class="downloads">
+      <button class="dl-btn" id="dlPng" disabled>↓ PNG</button>
+      <button class="dl-btn" id="dlJpg" disabled>↓ JPG</button>
+      <button class="dl-btn" id="dlSvg" disabled>↓ SVG</button>
+    </div>
+  </div>
+
+</div>
+<script src="../node_modules/jsbarcode/dist/JsBarcode.all.min.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
