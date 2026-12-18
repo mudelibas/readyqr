@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require('electron');
 const path = require('path');
 const QRCode = require('qrcode');
 
@@ -7,10 +7,13 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 900,
-    height: 700,
-    resizable: true,
+    width: 780,
+    height: 660,
+    minWidth: 660,
+    minHeight: 520,
     title: 'ReadyQR',
+    show: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f172a' : '#f5f7fa',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -26,6 +29,7 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  win.once('ready-to-show', () => win.show());
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 

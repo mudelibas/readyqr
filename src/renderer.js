@@ -4,10 +4,9 @@
 
 const canvas = document.getElementById('output');
 const emptyState = document.getElementById('emptyState');
-const errorEl = document.getElementById('error');
-const dlPng = document.getElementById('dlPng');
-const dlJpg = document.getElementById('dlJpg');
-const dlSvg = document.getElementById('dlSvg');
+const statusEl = document.getElementById('status');
+const summaryEl = document.getElementById('summary');
+const saveBtn = document.getElementById('save');
 const fgInput = document.getElementById('fg');
 const bgInput = document.getElementById('bg');
 const bcFmtWrap = document.getElementById('bcFmtWrap');
@@ -17,6 +16,7 @@ const formFields = document.getElementById('formFields');
 let mode = 'qr';
 let qrType = 'url';
 let bcFmt = 'CODE128';
+let fileFmt = 'png';
 
 // What is on screen right now, captured when it was generated, so every
 // download matches the preview even if the form changes afterwards.
@@ -107,32 +107,67 @@ function renderForm() {
   formFields.innerHTML = qrForms[qrType] || '';
 }
 
-// Mode tabs
-document.querySelectorAll('.tab').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    mode = btn.dataset.mode;
-    qrTypeWrap.classList.toggle('hidden', mode !== 'qr');
-    bcFmtWrap.classList.toggle('hidden', mode !== 'barcode');
-    setError('');
-    if (mode === 'barcode') {
-      formFields.innerHTML = `<input type="text" id="f_barcode" placeholder="Enter value to encode…">`;
-      renderBarcodePreview();
-    } else {
-      renderForm();
-    }
+// Segmented controls: one checked radio per group, onChange gets the button.
+function radioGroup(id, onChange) {
+  const group = document.getElementById(id);
+  const buttons = [...group.querySelectorAll('[role="radio"]')];
+  const select = (btn) => {
+    buttons.forEach((b) => {
+      const on = b === btn;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    onChange(btn);
+  };
+  buttons.forEach((btn, i) => {
+    btn.tabIndex = btn.getAttribute('aria-checked') === 'true' ? 0 : -1;
+    btn.addEventListener('click', () => select(btn));
+    btn.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = buttons[(i + step + buttons.length) % buttons.length];
+      next.focus();
+      select(next);
+    });
   });
+}
+
+const qrTypeNames = { url: 'URL', text: 'Text', phone: 'Phone', email: 'Email', sms: 'SMS', vcard: 'vCard' };
+const bcFmtNames = { CODE128: 'Code 128', EAN13: 'EAN-13', EAN8: 'EAN-8', UPC: 'UPC-A', CODE39: 'Code 39', ITF14: 'ITF-14' };
+
+function updateSummary() {
+  summaryEl.textContent = mode === 'qr'
+    ? `QR · ${qrTypeNames[qrType]}`
+    : `Barcode · ${bcFmtNames[bcFmt]}`;
+}
+
+radioGroup('mode', (btn) => {
+  if (mode === btn.dataset.mode) return;
+  mode = btn.dataset.mode;
+  qrTypeWrap.classList.toggle('hidden', mode !== 'qr');
+  bcFmtWrap.classList.toggle('hidden', mode !== 'barcode');
+  setStatus('');
+  if (mode === 'barcode') {
+    formFields.innerHTML = `<input type="text" id="f_barcode" placeholder="Enter value to encode…">`;
+    renderBarcodePreview();
+  } else {
+    renderForm();
+    resetPreview();
+  }
+  updateSummary();
 });
 
-// QR type buttons
-document.querySelectorAll('.qr-type-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.qr-type-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    qrType = btn.dataset.qrtype;
-    renderForm();
-  });
+radioGroup('qrTypes', (btn) => {
+  if (qrType === btn.dataset.qrtype) return;
+  qrType = btn.dataset.qrtype;
+  renderForm();
+  resetPreview();
+  updateSummary();
+});
+
+radioGroup('fileFmt', (btn) => {
+  fileFmt = btn.dataset.file;
 });
 
 // Barcode format sample values
@@ -173,19 +208,19 @@ function renderBarcodePreview() {
     JsBarcode(canvas, bcSamples[bcFmt], bcOpts(fgInput.value, bgInput.value, bcFmt));
     showCanvas();
     setExport(null);
+    setStatus(`Sample ${bcFmtNames[bcFmt]} barcode. Enter your value and press Generate.`);
   } catch (e) {
     // Samples are valid for their formats; nothing to show if one is not.
   }
 }
 
-// Barcode format buttons
-document.querySelectorAll('.bc-fmt-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.bc-fmt-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    bcFmt = btn.dataset.fmt;
-    if (mode === 'barcode') renderBarcodePreview();
-  });
+radioGroup('bcFormats', (btn) => {
+  bcFmt = btn.dataset.fmt;
+  updateSummary();
+  if (mode === 'barcode') {
+    setStatus('');
+    renderBarcodePreview();
+  }
 });
 
 // Color pickers
@@ -203,9 +238,9 @@ function setupColor(inputId, swatchId, valId, fieldId) {
 setupColor('fg', 'fgSwatch', 'fgVal', 'fgField');
 setupColor('bg', 'bgSwatch', 'bgVal', 'bgField');
 
-function setError(msg) {
-  errorEl.textContent = msg || '';
-  errorEl.classList.toggle('hidden', !msg);
+function setStatus(msg, isError = false) {
+  statusEl.textContent = msg || '';
+  statusEl.classList.toggle('error', Boolean(msg) && isError);
 }
 
 // Errors thrown in the main process arrive wrapped by Electron's IPC layer.
@@ -216,9 +251,16 @@ function errorText(err) {
 
 function setExport(snapshot) {
   exportable = snapshot;
-  dlPng.disabled = !snapshot;
-  dlJpg.disabled = !snapshot;
-  dlSvg.disabled = !snapshot;
+  saveBtn.disabled = !snapshot;
+}
+
+// Back to the empty state, so a stale code is never shown or saved.
+function resetPreview() {
+  generation++;
+  setExport(null);
+  setStatus('');
+  canvas.classList.add('hidden');
+  emptyState.classList.remove('hidden');
 }
 
 function showCanvas() {
@@ -259,7 +301,7 @@ let generation = 0;
 
 async function generate() {
   const run = ++generation;
-  setError('');
+  setStatus('');
   setExport(null);
   const fg = fgInput.value;
   const bg = bgInput.value;
@@ -283,8 +325,9 @@ async function generate() {
     if (run !== generation) return;
     showCanvas();
     setExport({ svg });
+    setStatus(`Ready · ${canvas.width} × ${canvas.height} px`);
   } catch (err) {
-    if (run === generation) setError(errorText(err));
+    if (run === generation) setStatus(errorText(err), true);
   }
 }
 
@@ -311,10 +354,25 @@ function dlSVG() {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+function save() {
+  if (fileFmt === 'svg') dlSVG();
+  else dlRaster(fileFmt);
+}
+
 // Init
+const isMac = navigator.platform.toUpperCase().includes('MAC');
+document.getElementById('shortcut').textContent = isMac ? '⌘↵' : 'Ctrl+Enter';
 renderForm();
+updateSummary();
 
 document.getElementById('generate').addEventListener('click', generate);
-dlPng.addEventListener('click', () => dlRaster('png'));
-dlJpg.addEventListener('click', () => dlRaster('jpg'));
-dlSvg.addEventListener('click', dlSVG);
+saveBtn.addEventListener('click', save);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (isMac ? e.metaKey : e.ctrlKey)) {
+    e.preventDefault();
+    generate();
+  } else if (e.key.toLowerCase() === 's' && (isMac ? e.metaKey : e.ctrlKey)) {
+    e.preventDefault();
+    save();
+  }
+});

@@ -12,13 +12,12 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@fontsource/inter": "^5.3.2",
     "jsbarcode": "^3.12.3",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
-    "electron-builder": "^26.8.1",
-    "electron": "^42.0.1"
+    "electron": "^42.0.1",
+    "electron-builder": "^26.8.1"
   },
   "build": {
     "appId": "com.gmstudio.readyqr",

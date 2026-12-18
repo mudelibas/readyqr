@@ -2,125 +2,102 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ReadyQR</title>
-  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-400.css">
-  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-500.css">
-  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-600.css">
-  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-ext-400.css">
-  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-ext-500.css">
-  <link rel="stylesheet" href="../node_modules/@fontsource/inter/latin-ext-600.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="card">
+  <header class="top">
+    <span class="logo">Ready<b>QR</b></span>
+    <span id="summary" class="summary"></span>
+  </header>
 
-  <!-- LEFT -->
-  <div class="left">
-    <div class="logo">ReadyQR <span>/ Generator</span></div>
-
-    <!-- Mode tabs -->
-    <div>
-      <span class="label">Mode</span>
-      <div class="tabs">
-        <button class="tab active" data-mode="qr">QR Code</button>
-        <button class="tab" data-mode="barcode">Barcode</button>
+  <main class="main">
+    <section class="panel">
+      <div id="mode" class="seg" role="radiogroup" aria-label="Mode">
+        <button type="button" role="radio" data-mode="qr" aria-checked="true">QR Code</button>
+        <button type="button" role="radio" data-mode="barcode" aria-checked="false">Barcode</button>
       </div>
-    </div>
 
-    <!-- QR Type -->
-    <div id="qrTypeWrap">
-      <span class="label">Type</span>
-      <div class="qr-types">
-        <button class="qr-type-btn active" data-qrtype="url">URL</button>
-        <button class="qr-type-btn" data-qrtype="text">Text</button>
-        <button class="qr-type-btn" data-qrtype="phone">Phone</button>
-        <button class="qr-type-btn" data-qrtype="email">Email</button>
-        <button class="qr-type-btn" data-qrtype="sms">SMS</button>
-        <button class="qr-type-btn" data-qrtype="vcard">vCard</button>
-
-      </div>
-    </div>
-
-    <!-- Barcode Format -->
-    <div id="bcFmtWrap" class="hidden">
-      <span class="label">Format</span>
-      <div class="bc-formats">
-        <button class="bc-fmt-btn active" data-fmt="CODE128">Code 128</button>
-        <button class="bc-fmt-btn" data-fmt="EAN13">EAN-13</button>
-        <button class="bc-fmt-btn" data-fmt="EAN8">EAN-8</button>
-        <button class="bc-fmt-btn" data-fmt="UPC">UPC-A</button>
-        <button class="bc-fmt-btn" data-fmt="CODE39">Code 39</button>
-        <button class="bc-fmt-btn" data-fmt="ITF14">ITF-14</button>
-
-      </div>
-    </div>
-
-    <!-- Dynamic form -->
-    <div>
-      <span class="label">Content</span>
-      <div class="form-fields" id="formFields"></div>
-    </div>
-
-    <!-- Colors -->
-    <div id="colorsWrap">
-      <span class="label">Colors</span>
-      <div class="colors-row">
-        <div class="color-field" id="fgField">
-          <div class="color-swatch" id="fgSwatch" style="background:#000000"></div>
-          <div class="color-meta">
-            <div class="color-name">Foreground</div>
-            <div class="color-val" id="fgVal">#000000</div>
-          </div>
-          <input type="color" id="fg" value="#000000">
-        </div>
-        <div class="color-field" id="bgField">
-          <div class="color-swatch" id="bgSwatch" style="background:#ffffff"></div>
-          <div class="color-meta">
-            <div class="color-name">Background</div>
-            <div class="color-val" id="bgVal">#ffffff</div>
-          </div>
-          <input type="color" id="bg" value="#ffffff">
+      <div id="qrTypeWrap" class="field">
+        <span class="label">Type</span>
+        <div id="qrTypes" class="seg grid small" role="radiogroup" aria-label="QR type">
+          <button type="button" role="radio" data-qrtype="url" aria-checked="true">URL</button>
+          <button type="button" role="radio" data-qrtype="text" aria-checked="false">Text</button>
+          <button type="button" role="radio" data-qrtype="phone" aria-checked="false">Phone</button>
+          <button type="button" role="radio" data-qrtype="email" aria-checked="false">Email</button>
+          <button type="button" role="radio" data-qrtype="sms" aria-checked="false">SMS</button>
+          <button type="button" role="radio" data-qrtype="vcard" aria-checked="false">vCard</button>
         </div>
       </div>
-    </div>
 
-    <button class="btn-generate" id="generate">Generate</button>
-  </div>
+      <div id="bcFmtWrap" class="field hidden">
+        <span class="label">Format</span>
+        <div id="bcFormats" class="seg grid small" role="radiogroup" aria-label="Barcode format">
+          <button type="button" role="radio" data-fmt="CODE128" aria-checked="true">Code 128</button>
+          <button type="button" role="radio" data-fmt="EAN13" aria-checked="false">EAN-13</button>
+          <button type="button" role="radio" data-fmt="EAN8" aria-checked="false">EAN-8</button>
+          <button type="button" role="radio" data-fmt="UPC" aria-checked="false">UPC-A</button>
+          <button type="button" role="radio" data-fmt="CODE39" aria-checked="false">Code 39</button>
+          <button type="button" role="radio" data-fmt="ITF14" aria-checked="false">ITF-14</button>
+        </div>
+      </div>
 
-  <!-- RIGHT -->
-  <div class="right">
-    <div class="preview-box">
-      <div class="empty-state" id="emptyState">
-        <svg class="empty-icon" viewBox="0 0 40 40" fill="none">
-          <rect x="2" y="2" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
-          <rect x="24" y="2" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
-          <rect x="2" y="24" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
-          <rect x="5" y="5" width="8" height="8" rx="1" fill="currentColor"/>
-          <rect x="27" y="5" width="8" height="8" rx="1" fill="currentColor"/>
-          <rect x="5" y="27" width="8" height="8" rx="1" fill="currentColor"/>
-          <rect x="24" y="24" width="4" height="4" rx="0.5" fill="currentColor"/>
-          <rect x="30" y="24" width="4" height="4" rx="0.5" fill="currentColor"/>
-          <rect x="24" y="30" width="4" height="4" rx="0.5" fill="currentColor"/>
-          <rect x="30" y="30" width="4" height="4" rx="0.5" fill="currentColor"/>
-        </svg>
-        <span class="empty-text">Output appears here</span>
+      <div class="field">
+        <span class="label">Content</span>
+        <div class="form-fields" id="formFields"></div>
+      </div>
+
+      <div class="field">
+        <span class="label">Colors</span>
+        <div class="colors-row">
+          <button type="button" class="color-field" id="fgField">
+            <span class="color-swatch" id="fgSwatch" style="background:#000000"></span>
+            <span class="color-meta">
+              <span class="color-name">Foreground</span>
+              <span class="color-val" id="fgVal">#000000</span>
+            </span>
+          </button>
+          <button type="button" class="color-field" id="bgField">
+            <span class="color-swatch" id="bgSwatch" style="background:#ffffff"></span>
+            <span class="color-meta">
+              <span class="color-name">Background</span>
+              <span class="color-val" id="bgVal">#ffffff</span>
+            </span>
+          </button>
+          <input type="color" id="fg" value="#000000" tabindex="-1" aria-hidden="true">
+          <input type="color" id="bg" value="#ffffff" tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
+    </section>
+
+    <section class="preview">
+      <div class="empty" id="emptyState">
+        <span class="empty-icon" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17 20h4v-3"/></svg>
+        </span>
+        <span class="empty-title">Your code appears here</span>
+        <span class="empty-hint">Fill in the content, then press Generate or <kbd id="shortcut">⌘↵</kbd></span>
       </div>
       <canvas id="output" class="hidden"></canvas>
+    </section>
+  </main>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <footer class="bar">
+    <div id="fileFmt" class="seg small" role="radiogroup" aria-label="File format">
+      <button type="button" role="radio" data-file="png" aria-checked="true">PNG</button>
+      <button type="button" role="radio" data-file="jpg" aria-checked="false">JPG</button>
+      <button type="button" role="radio" data-file="svg" aria-checked="false">SVG</button>
     </div>
+    <span class="spacer"></span>
+    <button id="generate" class="secondary" type="button">Generate</button>
+    <button id="save" class="primary" type="button" disabled>Save</button>
+  </footer>
 
-    <p id="error" class="error-msg hidden"></p>
-
-    <div class="downloads">
-      <button class="dl-btn" id="dlPng" disabled>↓ PNG</button>
-      <button class="dl-btn" id="dlJpg" disabled>↓ JPG</button>
-      <button class="dl-btn" id="dlSvg" disabled>↓ SVG</button>
-    </div>
-  </div>
-
-</div>
-<script src="../node_modules/jsbarcode/dist/JsBarcode.all.min.js"></script>
-<script src="renderer.js"></script>
+  <script src="../node_modules/jsbarcode/dist/JsBarcode.all.min.js"></script>
+  <script src="renderer.js"></script>
 </body>
 </html>
