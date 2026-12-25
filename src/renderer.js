@@ -1,6 +1,6 @@
 'use strict';
 
-/* global JsBarcode */
+/* global JsBarcode, Content */
 
 const canvas = document.getElementById('output');
 const emptyState = document.getElementById('emptyState');
@@ -13,6 +13,10 @@ const bcFmtWrap = document.getElementById('bcFmtWrap');
 const qrTypeWrap = document.getElementById('qrTypeWrap');
 const formFields = document.getElementById('formFields');
 
+// Texts of the chosen language, from locales/*.json
+let texts = {};
+const t = (key, vars = {}) => (texts[key] || key).replace(/\{(\w+)\}/g, (all, name) => (name in vars ? vars[name] : all));
+
 let mode = 'qr';
 let qrType = 'url';
 let bcFmt = 'CODE128';
@@ -20,29 +24,31 @@ let fileFmt = 'png';
 
 // What is on screen right now, captured when it was generated, so every
 // download matches the preview even if the form changes afterwards.
-let exportable = null; // { svg: string } | null
+let exportable = null; // { svg: string, name: string } | null
 
 // Form templates per QR type
 const qrForms = {
   url: `<input type="url" id="f_url" placeholder="https://example.com">`,
-  text: `<textarea id="f_text" placeholder="Enter your text…"></textarea>`,
-  phone: `<input type="tel" id="f_phone" placeholder="Phone number">`,
+  text: `<textarea id="f_text" data-i18n-placeholder="phText"></textarea>`,
+  phone: `<input type="tel" id="f_phone" data-i18n-placeholder="phPhone">`,
   email: `
-    <input type="email" id="f_email" placeholder="Email address">
-    <input type="text" id="f_subject" placeholder="Subject (optional)">
-    <textarea id="f_body" placeholder="Message (optional)"></textarea>`,
+    <input type="email" id="f_email" data-i18n-placeholder="phEmail">
+    <input type="text" id="f_subject" data-i18n-placeholder="phSubject">
+    <textarea id="f_body" data-i18n-placeholder="phMessage"></textarea>`,
   sms: `
-    <input type="tel" id="f_sms_phone" placeholder="Phone number">
-    <textarea id="f_sms_msg" placeholder="Message (optional)"></textarea>`,
+    <input type="tel" id="f_sms_phone" data-i18n-placeholder="phPhone">
+    <textarea id="f_sms_msg" data-i18n-placeholder="phMessage"></textarea>`,
   vcard: `
     <div class="field-row">
-      <input type="text" id="f_firstname" placeholder="First name">
-      <input type="text" id="f_lastname" placeholder="Last name">
+      <input type="text" id="f_firstname" data-i18n-placeholder="phFirst">
+      <input type="text" id="f_lastname" data-i18n-placeholder="phLast">
     </div>
-    <input type="text" id="f_org" placeholder="Company (optional)">
-    <input type="tel" id="f_tel" placeholder="Phone number">
-    <input type="email" id="f_vemail" placeholder="Email">
-    <input type="url" id="f_vurl" placeholder="Website (optional)">`,
+    <input type="text" id="f_org" data-i18n-placeholder="phCompany">
+    <div class="field-row">
+      <input type="tel" id="f_tel" data-i18n-placeholder="phPhone">
+      <input type="email" id="f_vemail" data-i18n-placeholder="phEmail">
+    </div>
+    <input type="url" id="f_vurl" data-i18n-placeholder="phWebsite">`,
 };
 
 const fieldValue = (id) => {
@@ -50,61 +56,30 @@ const fieldValue = (id) => {
   return el ? el.value.trim() : '';
 };
 
-function required(id, message) {
-  const value = fieldValue(id);
-  if (!value) throw new Error(message);
-  return value;
-}
-
-// vCard 3.0 text values must escape backslash, comma, semicolon and newlines.
-const vcardEscape = (s) => s
-  .replace(/\\/g, '\\\\')
-  .replace(/([,;])/g, '\\$1')
-  .replace(/\r?\n/g, '\\n');
-
 function buildQRString() {
   switch (qrType) {
-    case 'url':   return required('f_url', 'Enter a URL.');
-    case 'text':  return required('f_text', 'Enter text.');
-    case 'phone': return `tel:${required('f_phone', 'Enter a phone number.')}`;
-    case 'email': {
-      const email = required('f_email', 'Enter an email address.');
-      const params = [];
-      const sub = fieldValue('f_subject');
-      const body = fieldValue('f_body');
-      if (sub) params.push(`subject=${encodeURIComponent(sub)}`);
-      if (body) params.push(`body=${encodeURIComponent(body)}`);
-      return `mailto:${email}` + (params.length ? '?' + params.join('&') : '');
-    }
-    case 'sms': {
-      const phone = required('f_sms_phone', 'Enter a phone number.');
-      const msg = fieldValue('f_sms_msg');
-      return msg ? `smsto:${phone}:${msg}` : `smsto:${phone}`;
-    }
-    case 'vcard': {
-      const first = fieldValue('f_firstname');
-      const last = fieldValue('f_lastname');
-      const fn = `${first} ${last}`.trim();
-      if (!fn) throw new Error('Enter a name.');
-      const line = (key, id) => (fieldValue(id) ? `${key}:${vcardEscape(fieldValue(id))}` : '');
-      return [
-        'BEGIN:VCARD', 'VERSION:3.0',
-        `N:${vcardEscape(last)};${vcardEscape(first)};;;`,
-        `FN:${vcardEscape(fn)}`,
-        line('ORG', 'f_org'),
-        line('TEL', 'f_tel'),
-        line('EMAIL', 'f_vemail'),
-        line('URL', 'f_vurl'),
-        'END:VCARD',
-      ].filter(Boolean).join('\r\n');
-    }
-    default:
-      throw new Error('Unknown QR type.');
+    case 'url':   return Content.url(fieldValue('f_url'));
+    case 'text':  return Content.required(fieldValue('f_text'), 'errText');
+    case 'phone': return `tel:${Content.phoneNumber(fieldValue('f_phone'))}`;
+    case 'email': return Content.email({ address: fieldValue('f_email'), subject: fieldValue('f_subject'), body: fieldValue('f_body') });
+    case 'sms':   return Content.sms({ phone: fieldValue('f_sms_phone'), message: fieldValue('f_sms_msg') });
+    case 'vcard': return Content.vcard({
+      first: fieldValue('f_firstname'),
+      last: fieldValue('f_lastname'),
+      org: fieldValue('f_org'),
+      tel: fieldValue('f_tel'),
+      mail: fieldValue('f_vemail'),
+      web: fieldValue('f_vurl'),
+    });
+    default: throw new Error('Unknown QR type.');
   }
 }
 
 function renderForm() {
-  formFields.innerHTML = qrForms[qrType] || '';
+  formFields.innerHTML = mode === 'qr'
+    ? qrForms[qrType]
+    : `<input type="text" id="f_barcode" data-i18n-placeholder="phBarcode">`;
+  translate(formFields);
 }
 
 // Segmented controls: one checked radio per group, onChange gets the button.
@@ -133,13 +108,13 @@ function radioGroup(id, onChange) {
   });
 }
 
-const qrTypeNames = { url: 'URL', text: 'Text', phone: 'Phone', email: 'Email', sms: 'SMS', vcard: 'vCard' };
+const qrTypeKeys = { url: 'typeUrl', text: 'typeText', phone: 'typePhone', email: 'typeEmail', sms: 'typeSms', vcard: 'typeVcard' };
 const bcFmtNames = { CODE128: 'Code 128', EAN13: 'EAN-13', EAN8: 'EAN-8', UPC: 'UPC-A', CODE39: 'Code 39', ITF14: 'ITF-14' };
 
 function updateSummary() {
   summaryEl.textContent = mode === 'qr'
-    ? `QR · ${qrTypeNames[qrType]}`
-    : `Barcode · ${bcFmtNames[bcFmt]}`;
+    ? `QR · ${t(qrTypeKeys[qrType])}`
+    : `${t('modeBarcode')} · ${bcFmtNames[bcFmt]}`;
 }
 
 radioGroup('mode', (btn) => {
@@ -147,12 +122,12 @@ radioGroup('mode', (btn) => {
   mode = btn.dataset.mode;
   qrTypeWrap.classList.toggle('hidden', mode !== 'qr');
   bcFmtWrap.classList.toggle('hidden', mode !== 'barcode');
+  document.getElementById('preview').classList.toggle('barcode', mode === 'barcode');
   setStatus('');
+  renderForm();
   if (mode === 'barcode') {
-    formFields.innerHTML = `<input type="text" id="f_barcode" placeholder="Enter value to encode…">`;
     renderBarcodePreview();
   } else {
-    renderForm();
     resetPreview();
   }
   updateSummary();
@@ -180,25 +155,21 @@ const bcSamples = {
   ITF14:   '12345678901231',
 };
 
-// Shown when a value does not fit the chosen barcode format.
-const bcHints = {
-  CODE128: 'Code 128 accepts ASCII characters only.',
-  EAN13:   'EAN-13 needs 12 or 13 digits (the 13th is the check digit).',
-  EAN8:    'EAN-8 needs 7 or 8 digits (the 8th is the check digit).',
-  UPC:     'UPC-A needs 11 or 12 digits (the 12th is the check digit).',
-  CODE39:  'Code 39 accepts A–Z, 0–9, space and - . $ / + %.',
-  ITF14:   'ITF-14 needs 13 or 14 digits (the 14th is the check digit).',
-};
-
 function bcOpts(fg, bg, fmt) {
   return {
     format: fmt,
     lineColor: fg,
     background: bg,
     displayValue: true,
-    margin: 12,
-    height: 80,
-    width: 2,
+    // Three times the usual size, so PNG and JPG stay sharp in print. The quiet
+    // zone at the sides is 11 bars wide, the most any of these formats asks for.
+    width: 6,
+    height: 240,
+    fontSize: 60,
+    textMargin: 6,
+    margin: 36,
+    marginLeft: 66,
+    marginRight: 66,
   };
 }
 
@@ -208,7 +179,7 @@ function renderBarcodePreview() {
     JsBarcode(canvas, bcSamples[bcFmt], bcOpts(fgInput.value, bgInput.value, bcFmt));
     showCanvas();
     setExport(null);
-    setStatus(`Sample ${bcFmtNames[bcFmt]} barcode. Enter your value and press Generate.`);
+    setStatus('sample', { format: bcFmtNames[bcFmt] });
   } catch (e) {
     // Samples are valid for their formats; nothing to show if one is not.
   }
@@ -234,19 +205,29 @@ function setupColor(inputId, swatchId, valId, fieldId) {
     swatch.style.background = inp.value;
     val.textContent = inp.value;
   });
+  // Keep the preview in the chosen colors.
+  inp.addEventListener('change', () => {
+    if (exportable) generate();
+    else if (mode === 'barcode') renderBarcodePreview();
+  });
 }
 setupColor('fg', 'fgSwatch', 'fgVal', 'fgField');
 setupColor('bg', 'bgSwatch', 'bgVal', 'bgField');
 
-function setStatus(msg, isError = false) {
-  statusEl.textContent = msg || '';
-  statusEl.classList.toggle('error', Boolean(msg) && isError);
+// The key is kept, so the line can be shown again in another language.
+let shown = ['', {}, false];
+
+function setStatus(key, vars = {}, isError = false) {
+  shown = [key, vars, isError];
+  statusEl.textContent = key ? t(key, vars) : '';
+  statusEl.classList.toggle('error', Boolean(key) && isError);
 }
 
-// Errors thrown in the main process arrive wrapped by Electron's IPC layer.
-function errorText(err) {
-  const msg = err && err.message ? err.message : String(err);
-  return msg.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+// Errors carry a text key, sometimes with a code: "errWrite:ENOENT". Those from
+// the main process arrive wrapped by Electron's IPC layer.
+function showError(err) {
+  const [key, code] = String(err && err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '').split(':');
+  setStatus(Object.hasOwn(texts, key) ? key : 'errUnexpected', { code }, true);
 }
 
 function setExport(snapshot) {
@@ -268,7 +249,10 @@ function showCanvas() {
   canvas.classList.remove('hidden');
 }
 
-function drawSvgToCanvas(svg, size) {
+// Every module gets a whole number of pixels, so edges stay sharp.
+function drawSvgToCanvas(svg) {
+  const modules = Number(/viewBox="0 0 (\d+) /.exec(svg)[1]);
+  const size = modules * Math.ceil(1000 / modules);
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
@@ -298,6 +282,7 @@ function barcodeSvg(value, fg, bg) {
 }
 
 let generation = 0;
+const MAX_CANVAS = 16384; // Chromium draws nothing on a wider canvas
 
 async function generate() {
   const run = ++generation;
@@ -311,68 +296,124 @@ async function generate() {
     if (mode === 'qr') {
       svg = await window.readyqr.qrSvg(buildQRString(), { dark: fg, light: bg });
       if (run !== generation) return; // a newer request superseded this one
-      await drawSvgToCanvas(svg, 300);
+      await drawSvgToCanvas(svg);
     } else {
       const value = fieldValue('f_barcode');
-      if (!value) throw new Error('Enter a value to encode.');
+      if (!value) throw new Error('errValue');
       try {
         JsBarcode(canvas, value, bcOpts(fg, bg, bcFmt));
       } catch (e) {
-        throw new Error(bcHints[bcFmt] || 'This value is not valid for the selected format.');
+        throw new Error(`hint${bcFmt}`);
       }
+      if (canvas.width > MAX_CANVAS) throw new Error('errBarcodeLong');
       svg = barcodeSvg(value, fg, bg);
     }
     if (run !== generation) return;
     showCanvas();
-    setExport({ svg });
-    setStatus(`Ready · ${canvas.width} × ${canvas.height} px`);
+    setExport({ svg, name: mode === 'qr' ? `qr-${qrType}` : bcFmtNames[bcFmt] });
+    const warning = Content.colorWarning(fg, bg);
+    if (warning) setStatus(warning, {}, true);
+    else setStatus('ready', { w: canvas.width, h: canvas.height });
   } catch (err) {
-    if (run === generation) setStatus(errorText(err), true);
+    if (run !== generation) return;
+    resetPreview();
+    showError(err);
   }
 }
 
-function download(url, filename) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
+async function imageBytes(format) {
+  if (format === 'svg') return new TextEncoder().encode(exportable.svg);
+  const type = format === 'png' ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.95));
+  if (!blob) throw new Error('Could not create the image.');
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
-function dlRaster(type) {
-  if (!exportable) return;
-  if (type === 'png') {
-    download(canvas.toDataURL('image/png'), 'code.png');
-  } else {
-    download(canvas.toDataURL('image/jpeg', 0.92), 'code.jpg');
+let saving = false;
+
+async function save() {
+  if (!exportable || saving) return;
+  saving = true;
+  try {
+    const { name } = exportable;
+    const saved = await window.readyqr.save({ format: fileFmt, name, data: await imageBytes(fileFmt) });
+    if (saved) setStatus('saved', { name: saved });
+  } catch (err) {
+    showError(err);
+  } finally {
+    saving = false;
   }
 }
 
-function dlSVG() {
-  if (!exportable) return;
-  const url = URL.createObjectURL(new Blob([exportable.svg], { type: 'image/svg+xml;charset=utf-8' }));
-  download(url, 'code.svg');
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+// About
+const about = document.getElementById('about');
+
+function openAbout() {
+  if (!about.open) about.showModal();
+  about.querySelector('.about-body').scrollTop = 0;
 }
 
-function save() {
-  if (fileFmt === 'svg') dlSVG();
-  else dlRaster(fileFmt);
+document.getElementById('about-open').addEventListener('click', openAbout);
+document.getElementById('about-close').addEventListener('click', () => about.close());
+about.addEventListener('click', (e) => { if (e.target === about) about.close(); });
+about.querySelectorAll('[data-link]').forEach((btn) => {
+  btn.addEventListener('click', () => window.readyqr.openLink(btn.dataset.link).catch(() => {}));
+});
+
+// Language
+const languageEl = document.getElementById('language');
+const shortcut = navigator.platform.startsWith('Mac') ? '⌘↵' : 'Ctrl+Enter';
+
+function translate(root) {
+  for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of root.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
+  for (const el of root.querySelectorAll('[data-i18n-label]')) {
+    el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+    if (el.matches('button, select')) el.title = t(el.dataset.i18nLabel);
+  }
 }
+
+// Changes the words only: what was typed and the code on screen stay.
+function applyLanguage(info) {
+  texts = info.texts;
+  document.documentElement.lang = info.locale;
+  languageEl.value = info.locale;
+  translate(document);
+  const [before, after] = t('emptyHint').split('{shortcut}');
+  const kbd = document.createElement('kbd');
+  kbd.textContent = shortcut;
+  document.getElementById('emptyHint').replaceChildren(before, kbd, after);
+  document.getElementById('about-version').textContent = t('version', { version: info.version });
+  updateSummary();
+  setStatus(...shown);
+  document.documentElement.classList.remove('loading');
+}
+
+languageEl.addEventListener('change', async () => {
+  try {
+    applyLanguage(await window.readyqr.setLanguage(languageEl.value));
+  } catch (err) {
+    showError(err);
+  }
+});
 
 // Init
-const isMac = navigator.platform.toUpperCase().includes('MAC');
-document.getElementById('shortcut').textContent = isMac ? '⌘↵' : 'Ctrl+Enter';
 renderForm();
-updateSummary();
+window.readyqr.info().then(applyLanguage);
 
 document.getElementById('generate').addEventListener('click', generate);
 saveBtn.addEventListener('click', save);
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && (isMac ? e.metaKey : e.ctrlKey)) {
-    e.preventDefault();
-    generate();
-  } else if (e.key.toLowerCase() === 's' && (isMac ? e.metaKey : e.ctrlKey)) {
-    e.preventDefault();
-    save();
-  }
+// Enter in a one-line field works like the button.
+formFields.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.isComposing || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  generate();
+});
+
+// Menu items and their shortcuts (⌘↵, ⌘S) arrive here.
+window.readyqr.onCommand((command) => {
+  if (command === 'about') openAbout();
+  else if (about.open) return;
+  else if (command === 'generate') generate();
+  else if (command === 'save') save();
 });

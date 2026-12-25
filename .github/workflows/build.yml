@@ -1,0 +1,47 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: mac, program: dist/mac-universal/ReadyQR.app/Contents/MacOS/ReadyQR }
+          - { os: macos-15-intel, target: mac, program: dist/mac-universal/ReadyQR.app/Contents/MacOS/ReadyQR }
+          - { os: windows-latest, target: win, program: dist/win-unpacked/ReadyQR.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - run: npm run dist:${{ matrix.target }}
+      - run: npm run smoke
+      - run: node tests/packaged.js "${{ matrix.program }}"
+      - name: Install silently and check the installed app
+        if: matrix.target == 'win'
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath dist\ReadyQR-Setup.exe -ArgumentList '/S'
+          node tests/packaged.js "$env:LOCALAPPDATA\Programs\ReadyQR\ReadyQR.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/*.dmg
+            dist/*.exe

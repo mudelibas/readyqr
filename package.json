@@ -5,69 +5,40 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "pack": "electron-builder --dir",
-    "dist": "electron-builder --mac --win",
-    "dist:mac": "electron-builder --mac",
-    "dist:win": "electron-builder --win"
+    "test": "node --test \"tests/*.test.js\"",
+    "smoke": "electron tests/smoke.js",
+    "notices": "node scripts/build-notices.js",
+    "pack": "npm run notices && electron-builder --dir --config electron-builder.config.js",
+    "dist": "npm run notices && electron-builder --mac --win --config electron-builder.config.js",
+    "dist:mac": "npm run notices && electron-builder --mac --config electron-builder.config.js",
+    "dist:win": "npm run notices && electron-builder --win --config electron-builder.config.js"
   },
-  "author": "Gray Mars",
+  "author": "Gray Mars LLC (https://www.graymars.studio)",
   "license": "MIT",
   "dependencies": {
     "jsbarcode": "^3.12.3",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
-    "electron": "^42.0.1",
-    "electron-builder": "^26.8.1"
-  },
-  "build": {
-    "appId": "studio.graymars.readyqr",
-    "productName": "ReadyQR",
-    "directories": {
-      "output": "dist",
-      "buildResources": "build"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "src/**/*",
-      "LICENSE"
-    ],
-    "icon": "build/icon.png",
-    "mac": {
-      "category": "public.app-category.productivity",
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        }
-      ],
-      "artifactName": "${productName}-${arch}.${ext}"
-    },
-    "dmg": {
-      "title": "${productName} ${version}"
-    },
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "artifactName": "${productName}-Setup.${ext}"
-    }
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "productName": "ReadyQR",
-  "homepage": "https://github.com/mudelibas/readyqr"
+  "homepage": "https://www.graymars.studio/products/readyqr",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mudelibas/readyqr.git"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "overrides": {
+    "tar": "^8.2.0",
+    "app-builder-lib": {
+      "semver": "^7.8.6"
+    },
+    "minimatch@^9.0.3": "^11.0.22",
+    "minimatch@^10.0.0": "^11.0.22"
+  }
 }

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="loading">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ReadyQR</title>
   <link rel="stylesheet" href="styles.css">
@@ -10,31 +10,50 @@
 <body>
   <header class="top">
     <span class="logo">Ready<b>QR</b></span>
-    <span id="summary" class="summary"></span>
+    <span class="top-right">
+      <span id="summary" class="summary"></span>
+      <label class="lang">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+        <select id="language" data-i18n-label="language">
+          <option value="en" lang="en">English</option>
+          <option value="tr" lang="tr">Türkçe</option>
+          <option value="de" lang="de">Deutsch</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="es" lang="es">Español</option>
+          <option value="it" lang="it">Italiano</option>
+          <option value="pt" lang="pt">Português (Brasil)</option>
+          <option value="ru" lang="ru">Русский</option>
+        </select>
+        <svg class="chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+      </label>
+      <button id="about-open" class="icon-btn" type="button" aria-haspopup="dialog" data-i18n-label="aboutOpen">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>
+      </button>
+    </span>
   </header>
 
   <main class="main">
     <section class="panel">
-      <div id="mode" class="seg" role="radiogroup" aria-label="Mode">
-        <button type="button" role="radio" data-mode="qr" aria-checked="true">QR Code</button>
-        <button type="button" role="radio" data-mode="barcode" aria-checked="false">Barcode</button>
+      <div id="mode" class="seg" role="radiogroup" data-i18n-label="mode">
+        <button type="button" role="radio" data-mode="qr" aria-checked="true" data-i18n="modeQr"></button>
+        <button type="button" role="radio" data-mode="barcode" aria-checked="false" data-i18n="modeBarcode"></button>
       </div>
 
       <div id="qrTypeWrap" class="field">
-        <span class="label">Type</span>
-        <div id="qrTypes" class="seg grid small" role="radiogroup" aria-label="QR type">
-          <button type="button" role="radio" data-qrtype="url" aria-checked="true">URL</button>
-          <button type="button" role="radio" data-qrtype="text" aria-checked="false">Text</button>
-          <button type="button" role="radio" data-qrtype="phone" aria-checked="false">Phone</button>
-          <button type="button" role="radio" data-qrtype="email" aria-checked="false">Email</button>
-          <button type="button" role="radio" data-qrtype="sms" aria-checked="false">SMS</button>
-          <button type="button" role="radio" data-qrtype="vcard" aria-checked="false">vCard</button>
+        <span class="label" data-i18n="type"></span>
+        <div id="qrTypes" class="seg grid small" role="radiogroup" data-i18n-label="type">
+          <button type="button" role="radio" data-qrtype="url" aria-checked="true" data-i18n="typeUrl"></button>
+          <button type="button" role="radio" data-qrtype="text" aria-checked="false" data-i18n="typeText"></button>
+          <button type="button" role="radio" data-qrtype="phone" aria-checked="false" data-i18n="typePhone"></button>
+          <button type="button" role="radio" data-qrtype="email" aria-checked="false" data-i18n="typeEmail"></button>
+          <button type="button" role="radio" data-qrtype="sms" aria-checked="false" data-i18n="typeSms"></button>
+          <button type="button" role="radio" data-qrtype="vcard" aria-checked="false" data-i18n="typeVcard"></button>
         </div>
       </div>
 
       <div id="bcFmtWrap" class="field hidden">
-        <span class="label">Format</span>
-        <div id="bcFormats" class="seg grid small" role="radiogroup" aria-label="Barcode format">
+        <span class="label" data-i18n="format"></span>
+        <div id="bcFormats" class="seg grid small" role="radiogroup" data-i18n-label="format">
           <button type="button" role="radio" data-fmt="CODE128" aria-checked="true">Code 128</button>
           <button type="button" role="radio" data-fmt="EAN13" aria-checked="false">EAN-13</button>
           <button type="button" role="radio" data-fmt="EAN8" aria-checked="false">EAN-8</button>
@@ -45,24 +64,24 @@
       </div>
 
       <div class="field">
-        <span class="label">Content</span>
+        <span class="label" data-i18n="content"></span>
         <div class="form-fields" id="formFields"></div>
       </div>
 
       <div class="field">
-        <span class="label">Colors</span>
+        <span class="label" data-i18n="colors"></span>
         <div class="colors-row">
           <button type="button" class="color-field" id="fgField">
             <span class="color-swatch" id="fgSwatch" style="background:#000000"></span>
             <span class="color-meta">
-              <span class="color-name">Foreground</span>
+              <span class="color-name" data-i18n="foreground"></span>
               <span class="color-val" id="fgVal">#000000</span>
             </span>
           </button>
           <button type="button" class="color-field" id="bgField">
             <span class="color-swatch" id="bgSwatch" style="background:#ffffff"></span>
             <span class="color-meta">
-              <span class="color-name">Background</span>
+              <span class="color-name" data-i18n="background"></span>
               <span class="color-val" id="bgVal">#ffffff</span>
             </span>
           </button>
@@ -70,34 +89,93 @@
           <input type="color" id="bg" value="#ffffff" tabindex="-1" aria-hidden="true">
         </div>
       </div>
+
+      <div class="action"><button id="generate" class="primary wide" type="button" data-i18n="generate"></button></div>
     </section>
 
-    <section class="preview">
-      <div class="empty" id="emptyState">
-        <span class="empty-icon" aria-hidden="true">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17 20h4v-3"/></svg>
-        </span>
-        <span class="empty-title">Your code appears here</span>
-        <span class="empty-hint">Fill in the content, then press Generate or <kbd id="shortcut">⌘↵</kbd></span>
+    <section class="preview" id="preview">
+      <div class="stage">
+        <div class="empty" id="emptyState">
+          <span class="empty-icon" aria-hidden="true">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17 20h4v-3"/></svg>
+          </span>
+          <span class="empty-title" data-i18n="emptyTitle"></span>
+          <span class="empty-hint" id="emptyHint"></span>
+        </div>
+        <canvas id="output" class="hidden"></canvas>
       </div>
-      <canvas id="output" class="hidden"></canvas>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div class="export">
+        <div id="fileFmt" class="seg" role="radiogroup" data-i18n-label="fileFormat">
+          <button type="button" role="radio" data-file="png" aria-checked="true">PNG</button>
+          <button type="button" role="radio" data-file="jpg" aria-checked="false">JPG</button>
+          <button type="button" role="radio" data-file="svg" aria-checked="false">SVG</button>
+        </div>
+        <button id="save" class="primary" type="button" disabled data-i18n="save"></button>
+      </div>
     </section>
   </main>
 
-  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <dialog id="about" class="about" aria-labelledby="about-title">
+    <div class="about-body" tabindex="0">
+      <div class="about-head">
+        <h1 id="about-title" class="logo big">Ready<b>QR</b></h1>
+        <p id="about-version" class="muted"></p>
+        <p data-i18n="aboutTagline"></p>
+      </div>
 
-  <footer class="bar">
-    <div id="fileFmt" class="seg small" role="radiogroup" aria-label="File format">
-      <button type="button" role="radio" data-file="png" aria-checked="true">PNG</button>
-      <button type="button" role="radio" data-file="jpg" aria-checked="false">JPG</button>
-      <button type="button" role="radio" data-file="svg" aria-checked="false">SVG</button>
+      <section>
+        <h2 class="label" data-i18n="publisher"></h2>
+        <p data-i18n="publisherText"></p>
+        <p class="links">
+          <button type="button" class="link" data-link="website">graymars.studio</button>
+          <button type="button" class="link" data-link="contact" data-i18n="linkContact"></button>
+        </p>
+      </section>
+
+      <section>
+        <h2 class="label" data-i18n="privacy"></h2>
+        <p data-i18n="privacyText"></p>
+        <p data-i18n="privacyNote"></p>
+        <p class="links"><button type="button" class="link" data-link="privacy" data-i18n="linkPrivacy"></button></p>
+      </section>
+
+      <section>
+        <h2 class="label" data-i18n="licence"></h2>
+        <p data-i18n="licenceText"></p>
+        <p data-i18n="licenceNote"></p>
+        <p class="links">
+          <button type="button" class="link" data-link="license" data-i18n="linkLicense"></button>
+          <button type="button" class="link" data-link="terms" data-i18n="linkTerms"></button>
+          <button type="button" class="link" data-link="source" data-i18n="linkSource"></button>
+        </p>
+      </section>
+
+      <section>
+        <h2 class="label" data-i18n="numbers"></h2>
+        <p data-i18n="numbersText"></p>
+      </section>
+
+      <section>
+        <h2 class="label" data-i18n="thirdParty"></h2>
+        <p data-i18n="thirdPartyText"></p>
+        <p class="links">
+          <button type="button" class="link" data-link="notices" data-i18n="linkNotices"></button>
+          <button type="button" class="link" data-link="chromium" data-i18n="linkChromium"></button>
+        </p>
+        <p class="muted" data-i18n="trademark"></p>
+      </section>
     </div>
-    <span class="spacer"></span>
-    <button id="generate" class="secondary" type="button">Generate</button>
-    <button id="save" class="primary" type="button" disabled>Save</button>
-  </footer>
+    <div class="about-foot">
+      <span class="muted">© 2026 Gray Mars LLC</span>
+      <button id="about-close" class="primary" type="button" autofocus data-i18n="close"></button>
+    </div>
+  </dialog>
 
   <script src="../node_modules/jsbarcode/dist/JsBarcode.all.min.js"></script>
+  <script src="content.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>
